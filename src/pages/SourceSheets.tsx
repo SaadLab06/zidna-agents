@@ -33,7 +33,13 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, RefreshCw } from "lucide-react";
+import { Plus, Trash2, RefreshCw, MoreVertical } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -143,6 +149,22 @@ const SourceSheets = () => {
     );
   };
 
+  const handleBulkStatusUpdate = async (status: "Active" | "Non-active") => {
+    try {
+      const { error } = await supabase
+        .from("sources_sheets")
+        .update({ status })
+        .in("source_id", selectedSheets);
+
+      if (error) throw error;
+      
+      toast.success(`Updated ${selectedSheets.length} sheet(s) to ${status}`);
+      setSelectedSheets([]);
+    } catch (error) {
+      toast.error("Failed to update sheets");
+    }
+  };
+
   if (loading) {
     return <div>Loading...</div>;
   }
@@ -164,13 +186,28 @@ const SourceSheets = () => {
             Refresh
           </Button>
           {selectedSheets.length > 0 && (
-            <Button
-              variant="destructive"
-              onClick={() => setDeleteDialogOpen(true)}
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              Delete ({selectedSheets.length})
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  <MoreVertical className="mr-2 h-4 w-4" />
+                  Bulk Actions ({selectedSheets.length})
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => handleBulkStatusUpdate("Active")}>
+                  Activate All
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleBulkStatusUpdate("Non-active")}>
+                  Deactivate All
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => setDeleteDialogOpen(true)}
+                  className="text-destructive"
+                >
+                  Delete All
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
           <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
             <DialogTrigger asChild>

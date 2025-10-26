@@ -33,7 +33,20 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, RefreshCw } from "lucide-react";
+import { Plus, Trash2, RefreshCw, MoreVertical } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -132,8 +145,7 @@ const Agents = () => {
           headers: { "Content-Type": "application/json" },
           mode: "no-cors",
           body: JSON.stringify({
-            id: agent.id,
-            url: agent.url,
+            "agent-name": agent.agent,
           }),
         });
       } catch (error) {
@@ -144,6 +156,22 @@ const Agents = () => {
     toast.success("Delete requests sent to webhook");
     setSelectedAgents([]);
     setDeleteDialogOpen(false);
+  };
+
+  const handleBulkStatusUpdate = async (status: "Active" | "Non-active") => {
+    try {
+      const { error } = await supabase
+        .from("agents")
+        .update({ status })
+        .in("id", selectedAgents);
+
+      if (error) throw error;
+      
+      toast.success(`Updated ${selectedAgents.length} agent(s) to ${status}`);
+      setSelectedAgents([]);
+    } catch (error) {
+      toast.error("Failed to update agents");
+    }
   };
 
   const toggleAgentStatus = async (agent: Agent) => {
@@ -188,13 +216,28 @@ const Agents = () => {
             Refresh
           </Button>
           {selectedAgents.length > 0 && (
-            <Button
-              variant="destructive"
-              onClick={() => setDeleteDialogOpen(true)}
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              Delete ({selectedAgents.length})
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  <MoreVertical className="mr-2 h-4 w-4" />
+                  Bulk Actions ({selectedAgents.length})
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => handleBulkStatusUpdate("Active")}>
+                  Activate All
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleBulkStatusUpdate("Non-active")}>
+                  Deactivate All
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => setDeleteDialogOpen(true)}
+                  className="text-destructive"
+                >
+                  Delete All
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
           <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
             <DialogTrigger asChild>
@@ -222,12 +265,23 @@ const Agents = () => {
                 </div>
                 <div>
                   <Label htmlFor="rest-day">Rest Day</Label>
-                  <Input
-                    id="rest-day"
+                  <Select
                     value={newAgent.restDay}
-                    onChange={(e) => setNewAgent({ ...newAgent, restDay: e.target.value })}
-                    placeholder="e.g., Monday"
-                  />
+                    onValueChange={(value) => setNewAgent({ ...newAgent, restDay: value })}
+                  >
+                    <SelectTrigger id="rest-day">
+                      <SelectValue placeholder="Select a day" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Monday">Monday</SelectItem>
+                      <SelectItem value="Tuesday">Tuesday</SelectItem>
+                      <SelectItem value="Wednesday">Wednesday</SelectItem>
+                      <SelectItem value="Thursday">Thursday</SelectItem>
+                      <SelectItem value="Friday">Friday</SelectItem>
+                      <SelectItem value="Saturday">Saturday</SelectItem>
+                      <SelectItem value="Sunday">Sunday</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <DialogFooter>
