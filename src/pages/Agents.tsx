@@ -160,26 +160,27 @@ const Agents = () => {
       .eq("key", "DELETE_AGENT_WEBHOOK_URL")
       .maybeSingle();
 
-    for (const agentId of selectedAgents) {
+    const agentsToDelete = selectedAgents.map(agentId => {
       const agent = agents.find(a => a.id === agentId);
-      if (!agent) continue;
+      return {
+        id: agentId,
+        "agent-name": agent?.agent || "",
+      };
+    });
 
-      try {
-        await fetch(deleteWebhookUrl?.value || "", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            "agent-name": agent.agent,
-          }),
-        });
-      } catch (error) {
-        console.error("Failed to call delete webhook for agent:", agentId);
-      }
+    try {
+      await fetch(deleteWebhookUrl?.value || "", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ agents: agentsToDelete }),
+      });
+
+      toast.success("Delete request sent to webhook");
+      setSelectedAgents([]);
+      setDeleteDialogOpen(false);
+    } catch (error) {
+      toast.error("Failed to trigger webhook");
     }
-
-    toast.success("Delete requests sent to webhook");
-    setSelectedAgents([]);
-    setDeleteDialogOpen(false);
   };
 
   const handleBulkStatusUpdate = async (status: "Active" | "Non-active") => {
