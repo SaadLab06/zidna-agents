@@ -35,6 +35,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Plus, Trash2, RefreshCw, MoreVertical } from "lucide-react";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -56,6 +63,8 @@ const SourceSheets = () => {
     sheetUrl: "",
     status: "Active" as "Active" | "Non-active",
   });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   useEffect(() => {
     fetchSheets();
@@ -169,6 +178,12 @@ const SourceSheets = () => {
     return <div>Loading...</div>;
   }
 
+  // Pagination logic
+  const totalPages = Math.ceil(sheets.length / rowsPerPage);
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = startIndex + rowsPerPage;
+  const paginatedSheets = sheets.slice(startIndex, endIndex);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -268,8 +283,33 @@ const SourceSheets = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>All Source Sheets</CardTitle>
-          <CardDescription>View and manage all source sheets</CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>All Source Sheets</CardTitle>
+              <CardDescription>View and manage all source sheets</CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="rows-per-page-sheets" className="text-sm">Rows per page:</Label>
+              <Select
+                value={rowsPerPage.toString()}
+                onValueChange={(value) => {
+                  setRowsPerPage(Number(value));
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger id="rows-per-page-sheets" className="w-20">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="5">5</SelectItem>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="25">25</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="100">100</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <Table>
@@ -291,7 +331,7 @@ const SourceSheets = () => {
                   </TableCell>
                 </TableRow>
               ) : (
-                sheets.map((sheet) => (
+                paginatedSheets.map((sheet) => (
                   <TableRow key={sheet.source_id}>
                     <TableCell>
                       <Checkbox
@@ -334,6 +374,34 @@ const SourceSheets = () => {
               )}
             </TableBody>
           </Table>
+          {sheets.length > 0 && (
+            <div className="flex items-center justify-between pt-4">
+              <div className="text-sm text-muted-foreground">
+                Showing {startIndex + 1} to {Math.min(endIndex, sheets.length)} of {sheets.length} entries
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </Button>
+                <div className="text-sm">
+                  Page {currentPage} of {totalPages}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
