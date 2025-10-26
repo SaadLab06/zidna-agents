@@ -33,7 +33,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, RefreshCw, MoreVertical } from "lucide-react";
+import { Plus, Trash2, RefreshCw, MoreVertical, Search, Edit } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -58,10 +58,15 @@ const Agents = () => {
   const [loading, setLoading] = useState(true);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [editRestDayDialogOpen, setEditRestDayDialogOpen] = useState(false);
+  const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
   const [newAgent, setNewAgent] = useState({ agentName: "", restDay: "" });
   const [webhookUrl, setWebhookUrl] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [restDayFilter, setRestDayFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<string>("id");
 
   useEffect(() => {
     fetchAgents();
@@ -100,9 +105,28 @@ const Agents = () => {
       .from("settings")
       .select("value")
       .eq("key", "CREATE_AGENT_WEBHOOK_URL")
-      .single();
+      .maybeSingle();
     
     if (data) setWebhookUrl(data.value || "");
+  };
+
+  const handleEditRestDay = async () => {
+    if (!editingAgent) return;
+
+    try {
+      const { error } = await supabase
+        .from("agents")
+        .update({ "rest-day": editingAgent["rest-day"] })
+        .eq("id", editingAgent.id);
+
+      if (error) throw error;
+      
+      toast.success("Rest day updated successfully");
+      setEditRestDayDialogOpen(false);
+      setEditingAgent(null);
+    } catch (error) {
+      toast.error("Failed to update rest day");
+    }
   };
 
   const handleCreateAgent = async () => {
@@ -134,7 +158,7 @@ const Agents = () => {
       .from("settings")
       .select("value")
       .eq("key", "DELETE_AGENT_WEBHOOK_URL")
-      .single();
+      .maybeSingle();
 
     for (const agentId of selectedAgents) {
       const agent = agents.find(a => a.id === agentId);
@@ -195,15 +219,52 @@ const Agents = () => {
     );
   };
 
+  const toggleSelectAll = () => {
+    if (selectedAgents.length === filteredAndSortedAgents.length) {
+      setSelectedAgents([]);
+    } else {
+      setSelectedAgents(filteredAndSortedAgents.map(agent => agent.id));
+    }
+  };
+
+  // Filter and sort agents
+  const filteredAndSortedAgents = agents
+    .filter(agent => {
+      // Search filter
+      const matchesSearch = !searchQuery || 
+        agent.agent?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        agent.id.toString().includes(searchQuery);
+      
+      // Rest day filter
+      const matchesRestDay = restDayFilter === "all" || 
+        agent["rest-day"] === restDayFilter;
+
+      return matchesSearch && matchesRestDay;
+    })
+    .sort((a, b) => {
+      switch (sortBy) {
+        case "id":
+          return a.id - b.id;
+        case "assigned":
+          return (b.assigned || 0) - (a.assigned || 0);
+        case "current":
+          return (b.current || 0) - (a.current || 0);
+        case "capacity":
+          return (b.capacity || 0) - (a.capacity || 0);
+        default:
+          return 0;
+      }
+    });
+
   if (loading) {
     return <div>Loading...</div>;
   }
 
   // Pagination logic
-  const totalPages = Math.ceil(agents.length / rowsPerPage);
+  const totalPages = Math.ceil(filteredAndSortedAgents.length / rowsPerPage);
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = startIndex + rowsPerPage;
-  const paginatedAgents = agents.slice(startIndex, endIndex);
+  const paginatedAgents = filteredAndSortedAgents.slice(startIndex, endIndex);
 
   return (
     <div className="space-y-6">
@@ -301,6 +362,57 @@ const Agents = () => {
         </div>
       </div>
 
+      {/* Search and Filters */}
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by agent name or ID..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="pl-10"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Select value={restDayFilter} onValueChange={(value) => {
+                setRestDayFilter(value);
+                setCurrentPage(1);
+              }}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Filter by rest day" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Rest Days</SelectItem>
+                  <SelectItem value="Monday">Monday</SelectItem>
+                  <SelectItem value="Tuesday">Tuesday</SelectItem>
+                  <SelectItem value="Wednesday">Wednesday</SelectItem>
+                  <SelectItem value="Thursday">Thursday</SelectItem>
+                  <SelectItem value="Friday">Friday</SelectItem>
+                  <SelectItem value="Saturday">Saturday</SelectItem>
+                  <SelectItem value="Sunday">Sunday</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="id">ID (Default)</SelectItem>
+                  <SelectItem value="assigned">Assigned (High-Low)</SelectItem>
+                  <SelectItem value="current">Current (High-Low)</SelectItem>
+                  <SelectItem value="capacity">Capacity (High-Low)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -335,7 +447,12 @@ const Agents = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-12"></TableHead>
+                <TableHead className="w-12">
+                  <Checkbox
+                    checked={selectedAgents.length === filteredAndSortedAgents.length && filteredAndSortedAgents.length > 0}
+                    onCheckedChange={toggleSelectAll}
+                  />
+                </TableHead>
                 <TableHead>ID</TableHead>
                 <TableHead>Agent Name</TableHead>
                 <TableHead>Status</TableHead>
@@ -345,13 +462,14 @@ const Agents = () => {
                 <TableHead>Current</TableHead>
                 <TableHead>Assigned</TableHead>
                 <TableHead>Rest Day</TableHead>
+                <TableHead className="w-12"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {agents.length === 0 ? (
+              {filteredAndSortedAgents.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center text-muted-foreground">
-                    No agents found. Create one to get started.
+                  <TableCell colSpan={11} className="text-center text-muted-foreground">
+                    {searchQuery || restDayFilter !== "all" ? "No agents match your filters." : "No agents found. Create one to get started."}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -391,15 +509,28 @@ const Agents = () => {
                     <TableCell>{agent.current || 0}</TableCell>
                     <TableCell>{agent.assigned || 0}</TableCell>
                     <TableCell>{agent["rest-day"] || "-"}</TableCell>
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          setEditingAgent(agent);
+                          setEditRestDayDialogOpen(true);
+                        }}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))
               )}
             </TableBody>
           </Table>
-          {agents.length > 0 && (
+          {filteredAndSortedAgents.length > 0 && (
             <div className="flex items-center justify-between pt-4">
               <div className="text-sm text-muted-foreground">
-                Showing {startIndex + 1} to {Math.min(endIndex, agents.length)} of {agents.length} entries
+                Showing {startIndex + 1} to {Math.min(endIndex, filteredAndSortedAgents.length)} of {filteredAndSortedAgents.length} entries
+                {(searchQuery || restDayFilter !== "all") && ` (filtered from ${agents.length} total)`}
               </div>
               <div className="flex items-center gap-2">
                 <Button
@@ -442,10 +573,57 @@ const Agents = () => {
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
-  );
-};
+          </AlertDialogContent>
+        </AlertDialog>
 
-export default Agents;
+        {/* Edit Rest Day Dialog */}
+        <Dialog open={editRestDayDialogOpen} onOpenChange={setEditRestDayDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit Rest Day</DialogTitle>
+              <DialogDescription>
+                Update the rest day for agent: {editingAgent?.agent}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="edit-rest-day">Rest Day</Label>
+                <Select
+                  value={editingAgent?.["rest-day"] || ""}
+                  onValueChange={(value) => {
+                    if (editingAgent) {
+                      setEditingAgent({ ...editingAgent, "rest-day": value });
+                    }
+                  }}
+                >
+                  <SelectTrigger id="edit-rest-day">
+                    <SelectValue placeholder="Select a day" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Monday">Monday</SelectItem>
+                    <SelectItem value="Tuesday">Tuesday</SelectItem>
+                    <SelectItem value="Wednesday">Wednesday</SelectItem>
+                    <SelectItem value="Thursday">Thursday</SelectItem>
+                    <SelectItem value="Friday">Friday</SelectItem>
+                    <SelectItem value="Saturday">Saturday</SelectItem>
+                    <SelectItem value="Sunday">Sunday</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => {
+                setEditRestDayDialogOpen(false);
+                setEditingAgent(null);
+              }}>
+                Cancel
+              </Button>
+              <Button onClick={handleEditRestDay}>Save</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  };
+
+  export default Agents;
