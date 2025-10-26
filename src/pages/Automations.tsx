@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Play } from "lucide-react";
+import { Play, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -33,6 +33,25 @@ const Automations = () => {
 
   useEffect(() => {
     fetchData();
+    
+    const agentsChannel = supabase
+      .channel('agents-automations-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'agents' }, () => {
+        fetchData();
+      })
+      .subscribe();
+
+    const sheetsChannel = supabase
+      .channel('sheets-automations-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'sources_sheets' }, () => {
+        fetchData();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(agentsChannel);
+      supabase.removeChannel(sheetsChannel);
+    };
   }, []);
 
   const fetchData = async () => {
@@ -113,9 +132,19 @@ const Automations = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Automations</h1>
-        <p className="text-muted-foreground">Trigger order processing automations</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Automations</h1>
+          <p className="text-muted-foreground">Trigger order processing automations</p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={fetchData}
+          disabled={loading}
+        >
+          <RefreshCw className="mr-2 h-4 w-4" />
+          Refresh
+        </Button>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">

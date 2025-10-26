@@ -33,7 +33,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -155,6 +155,14 @@ const SourceSheets = () => {
           <p className="text-muted-foreground">Manage your source data sheets</p>
         </div>
         <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={fetchSheets}
+            disabled={loading}
+          >
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Refresh
+          </Button>
           {selectedSheets.length > 0 && (
             <Button
               variant="destructive"
