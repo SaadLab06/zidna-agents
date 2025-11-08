@@ -343,6 +343,7 @@ const Agents = () => {
                       <SelectValue placeholder="Select a day" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="No rest day">No rest day</SelectItem>
                       <SelectItem value="Monday">Monday</SelectItem>
                       <SelectItem value="Tuesday">Tuesday</SelectItem>
                       <SelectItem value="Wednesday">Wednesday</SelectItem>
@@ -366,25 +367,36 @@ const Agents = () => {
                 </div>
                 <div>
                   <Label htmlFor="products">Products</Label>
-                  <Select
-                    value=""
-                    onValueChange={(value) => {
-                      if (!newAgent.products.includes(value)) {
-                        setNewAgent({ ...newAgent, products: [...newAgent.products, value] });
-                      }
-                    }}
-                  >
-                    <SelectTrigger id="products">
-                      <SelectValue placeholder="Select products" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Product A">Product A</SelectItem>
-                      <SelectItem value="Product B">Product B</SelectItem>
-                      <SelectItem value="Product C">Product C</SelectItem>
-                      <SelectItem value="Product D">Product D</SelectItem>
-                      <SelectItem value="Product E">Product E</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <div className="flex gap-2">
+                    <Input
+                      id="products"
+                      placeholder="Enter product name and press Add"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const value = e.currentTarget.value.trim();
+                          if (value && !newAgent.products.includes(value)) {
+                            setNewAgent({ ...newAgent, products: [...newAgent.products, value] });
+                            e.currentTarget.value = '';
+                          }
+                        }
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={(e) => {
+                        const input = document.getElementById('products') as HTMLInputElement;
+                        const value = input?.value.trim();
+                        if (value && !newAgent.products.includes(value)) {
+                          setNewAgent({ ...newAgent, products: [...newAgent.products, value] });
+                          input.value = '';
+                        }
+                      }}
+                    >
+                      Add
+                    </Button>
+                  </div>
                   {newAgent.products.length > 0 && (
                     <div className="flex flex-wrap gap-2 mt-2">
                       {newAgent.products.map((product) => (
@@ -441,6 +453,7 @@ const Agents = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Rest Days</SelectItem>
+                  <SelectItem value="No rest day">No rest day</SelectItem>
                   <SelectItem value="Monday">Monday</SelectItem>
                   <SelectItem value="Tuesday">Tuesday</SelectItem>
                   <SelectItem value="Wednesday">Wednesday</SelectItem>
@@ -665,6 +678,7 @@ const Agents = () => {
                     <SelectValue placeholder="Select a day" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="No rest day">No rest day</SelectItem>
                     <SelectItem value="Monday">Monday</SelectItem>
                     <SelectItem value="Tuesday">Tuesday</SelectItem>
                     <SelectItem value="Wednesday">Wednesday</SelectItem>
