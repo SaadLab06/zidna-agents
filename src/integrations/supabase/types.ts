@@ -21,10 +21,11 @@ export type Database = {
           capacity: number | null
           current: number | null
           id: number
+          products: string[] | null
           "rest-day": string | null
           sheet: string | null
           sheet_id: number | null
-          status: string | null
+          status: Database["public"]["Enums"]["status_type"] | null
           url: string | null
         }
         Insert: {
@@ -33,10 +34,11 @@ export type Database = {
           capacity?: number | null
           current?: number | null
           id?: number
+          products?: string[] | null
           "rest-day"?: string | null
           sheet?: string | null
           sheet_id?: number | null
-          status?: string | null
+          status?: Database["public"]["Enums"]["status_type"] | null
           url?: string | null
         }
         Update: {
@@ -45,10 +47,11 @@ export type Database = {
           capacity?: number | null
           current?: number | null
           id?: number
+          products?: string[] | null
           "rest-day"?: string | null
           sheet?: string | null
           sheet_id?: number | null
-          status?: string | null
+          status?: Database["public"]["Enums"]["status_type"] | null
           url?: string | null
         }
         Relationships: []
@@ -109,7 +112,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      status_type: "Active" | "Non-active"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -236,6 +239,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      status_type: ["Active", "Non-active"],
+    },
   },
 } as const

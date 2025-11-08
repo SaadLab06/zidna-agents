@@ -60,7 +60,7 @@ const Agents = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editRestDayDialogOpen, setEditRestDayDialogOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
-  const [newAgent, setNewAgent] = useState({ agentName: "", restDay: "" });
+  const [newAgent, setNewAgent] = useState({ agentName: "", restDay: "", capacity: "", products: [] as string[] });
   const [webhookUrl, setWebhookUrl] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -131,7 +131,7 @@ const Agents = () => {
 
   const handleCreateAgent = async () => {
     if (!newAgent.agentName || !newAgent.restDay) {
-      toast.error("Please fill all fields");
+      toast.error("Please fill all required fields");
       return;
     }
 
@@ -142,12 +142,14 @@ const Agents = () => {
         body: JSON.stringify({
           "agent-name": newAgent.agentName,
           "rest-day": newAgent.restDay,
+          capacity: newAgent.capacity ? parseInt(newAgent.capacity) : undefined,
+          products: newAgent.products.length > 0 ? newAgent.products : undefined,
         }),
       });
 
       toast.success("Create agent request sent to webhook");
       setCreateDialogOpen(false);
-      setNewAgent({ agentName: "", restDay: "" });
+      setNewAgent({ agentName: "", restDay: "", capacity: "", products: [] });
     } catch (error) {
       toast.error("Failed to trigger webhook");
     }
@@ -323,7 +325,7 @@ const Agents = () => {
               </DialogHeader>
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="agent-name">Agent Name</Label>
+                  <Label htmlFor="agent-name">Agent Name *</Label>
                   <Input
                     id="agent-name"
                     value={newAgent.agentName}
@@ -332,7 +334,7 @@ const Agents = () => {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="rest-day">Rest Day</Label>
+                  <Label htmlFor="rest-day">Rest Day *</Label>
                   <Select
                     value={newAgent.restDay}
                     onValueChange={(value) => setNewAgent({ ...newAgent, restDay: value })}
@@ -350,6 +352,56 @@ const Agents = () => {
                       <SelectItem value="Sunday">Sunday</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+                <div>
+                  <Label htmlFor="capacity">Capacity</Label>
+                  <Input
+                    id="capacity"
+                    type="number"
+                    min="0"
+                    value={newAgent.capacity}
+                    onChange={(e) => setNewAgent({ ...newAgent, capacity: e.target.value })}
+                    placeholder="Enter capacity"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="products">Products</Label>
+                  <Select
+                    value=""
+                    onValueChange={(value) => {
+                      if (!newAgent.products.includes(value)) {
+                        setNewAgent({ ...newAgent, products: [...newAgent.products, value] });
+                      }
+                    }}
+                  >
+                    <SelectTrigger id="products">
+                      <SelectValue placeholder="Select products" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Product A">Product A</SelectItem>
+                      <SelectItem value="Product B">Product B</SelectItem>
+                      <SelectItem value="Product C">Product C</SelectItem>
+                      <SelectItem value="Product D">Product D</SelectItem>
+                      <SelectItem value="Product E">Product E</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {newAgent.products.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {newAgent.products.map((product) => (
+                        <Badge 
+                          key={product} 
+                          variant="secondary"
+                          className="cursor-pointer"
+                          onClick={() => setNewAgent({ 
+                            ...newAgent, 
+                            products: newAgent.products.filter(p => p !== product) 
+                          })}
+                        >
+                          {product} ×
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
               <DialogFooter>
@@ -463,6 +515,7 @@ const Agents = () => {
                 <TableHead>Current</TableHead>
                 <TableHead>Assigned</TableHead>
                 <TableHead>Rest Day</TableHead>
+                <TableHead>Products</TableHead>
                 <TableHead className="w-12"></TableHead>
               </TableRow>
             </TableHeader>
@@ -510,6 +563,17 @@ const Agents = () => {
                     <TableCell>{agent.current || 0}</TableCell>
                     <TableCell>{agent.assigned || 0}</TableCell>
                     <TableCell>{agent["rest-day"] || "-"}</TableCell>
+                    <TableCell>
+                      {agent.products && agent.products.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {agent.products.map((product, idx) => (
+                            <Badge key={idx} variant="outline" className="text-xs">
+                              {product}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : "-"}
+                    </TableCell>
                     <TableCell>
                       <Button
                         variant="ghost"
