@@ -60,6 +60,7 @@ const SourceSheets = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [newSheet, setNewSheet] = useState({
     storeName: "",
+    sheetName: "",
     sheetUrl: "",
     status: "Active" as "Active" | "Non-active",
   });
@@ -98,7 +99,7 @@ const SourceSheets = () => {
   };
 
   const handleCreateSheet = async () => {
-    if (!newSheet.storeName || !newSheet.sheetUrl) {
+    if (!newSheet.storeName || !newSheet.sheetName || !newSheet.sheetUrl) {
       toast.error("Please fill all required fields");
       return;
     }
@@ -106,6 +107,7 @@ const SourceSheets = () => {
     try {
       const { error } = await supabase.from("sources_sheets").insert({
         store_name: newSheet.storeName,
+        sheet_name: newSheet.sheetName,
         sheet_url: newSheet.sheetUrl,
         status: newSheet.status,
       });
@@ -114,7 +116,7 @@ const SourceSheets = () => {
       
       toast.success("Source sheet created successfully");
       setCreateDialogOpen(false);
-      setNewSheet({ storeName: "", sheetUrl: "", status: "Active" });
+      setNewSheet({ storeName: "", sheetName: "", sheetUrl: "", status: "Active" });
     } catch (error) {
       toast.error("Failed to create source sheet");
     }
@@ -249,6 +251,15 @@ const SourceSheets = () => {
                   />
                 </div>
                 <div>
+                  <Label htmlFor="sheet-name">Sheet Name</Label>
+                  <Input
+                    id="sheet-name"
+                    value={newSheet.sheetName}
+                    onChange={(e) => setNewSheet({ ...newSheet, sheetName: e.target.value })}
+                    placeholder="Enter sheet name"
+                  />
+                </div>
+                <div>
                   <Label htmlFor="sheet-url">Sheet URL</Label>
                   <Input
                     id="sheet-url"
@@ -318,6 +329,7 @@ const SourceSheets = () => {
                 <TableHead className="w-12"></TableHead>
                 <TableHead>Source ID</TableHead>
                 <TableHead>Store Name</TableHead>
+                <TableHead>Sheet Name</TableHead>
                 <TableHead>Sheet URL</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Created At</TableHead>
@@ -326,7 +338,7 @@ const SourceSheets = () => {
             <TableBody>
               {sheets.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
+                  <TableCell colSpan={7} className="text-center text-muted-foreground">
                     No source sheets found. Add one to get started.
                   </TableCell>
                 </TableRow>
@@ -343,6 +355,7 @@ const SourceSheets = () => {
                       {sheet.source_id.slice(0, 8)}...
                     </TableCell>
                     <TableCell>{sheet.store_name || "-"}</TableCell>
+                    <TableCell>{sheet.sheet_name || "-"}</TableCell>
                     <TableCell className="max-w-[300px] truncate">
                       {sheet.sheet_url ? (
                         <a
