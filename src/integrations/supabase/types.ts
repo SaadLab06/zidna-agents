@@ -17,40 +17,37 @@ export type Database = {
       agents: {
         Row: {
           agent: string | null
-          assigned: number | null
           capacity: number | null
-          current: number | null
           id: number
           products: string[] | null
           "rest-day": string | null
           sheet: string | null
           sheet_id: number | null
+          skus: string[] | null
           status: Database["public"]["Enums"]["status_type"] | null
           url: string | null
         }
         Insert: {
           agent?: string | null
-          assigned?: number | null
           capacity?: number | null
-          current?: number | null
           id?: number
           products?: string[] | null
           "rest-day"?: string | null
           sheet?: string | null
           sheet_id?: number | null
+          skus?: string[] | null
           status?: Database["public"]["Enums"]["status_type"] | null
           url?: string | null
         }
         Update: {
           agent?: string | null
-          assigned?: number | null
           capacity?: number | null
-          current?: number | null
           id?: number
           products?: string[] | null
           "rest-day"?: string | null
           sheet?: string | null
           sheet_id?: number | null
+          skus?: string[] | null
           status?: Database["public"]["Enums"]["status_type"] | null
           url?: string | null
         }

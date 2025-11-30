@@ -58,9 +58,9 @@ const Agents = () => {
   const [loading, setLoading] = useState(true);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [editRestDayDialogOpen, setEditRestDayDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
-  const [newAgent, setNewAgent] = useState({ agentName: "", restDay: "", capacity: "", products: [] as string[] });
+  const [newAgent, setNewAgent] = useState({ agentName: "", restDay: "", capacity: "", products: [] as string[], skus: [] as string[] });
   const [webhookUrl, setWebhookUrl] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -110,22 +110,30 @@ const Agents = () => {
     if (data) setWebhookUrl(data.value || "");
   };
 
-  const handleEditRestDay = async () => {
+  const handleEditAgent = async () => {
     if (!editingAgent) return;
 
     try {
       const { error } = await supabase
         .from("agents")
-        .update({ "rest-day": editingAgent["rest-day"] })
+        .update({ 
+          agent: editingAgent.agent,
+          "rest-day": editingAgent["rest-day"],
+          capacity: editingAgent.capacity,
+          products: editingAgent.products,
+          skus: editingAgent.skus,
+          sheet: editingAgent.sheet,
+          url: editingAgent.url,
+        })
         .eq("id", editingAgent.id);
 
       if (error) throw error;
       
-      toast.success("Rest day updated successfully");
-      setEditRestDayDialogOpen(false);
+      toast.success("Agent updated successfully");
+      setEditDialogOpen(false);
       setEditingAgent(null);
     } catch (error) {
-      toast.error("Failed to update rest day");
+      toast.error("Failed to update agent");
     }
   };
 
@@ -149,7 +157,7 @@ const Agents = () => {
 
       toast.success("Create agent request sent to webhook");
       setCreateDialogOpen(false);
-      setNewAgent({ agentName: "", restDay: "", capacity: "", products: [] });
+      setNewAgent({ agentName: "", restDay: "", capacity: "", products: [], skus: [] });
     } catch (error) {
       toast.error("Failed to trigger webhook");
     }
@@ -248,10 +256,6 @@ const Agents = () => {
       switch (sortBy) {
         case "id":
           return a.id - b.id;
-        case "assigned":
-          return (b.assigned || 0) - (a.assigned || 0);
-        case "current":
-          return (b.current || 0) - (a.current || 0);
         case "capacity":
           return (b.capacity || 0) - (a.capacity || 0);
         default:
@@ -415,6 +419,56 @@ const Agents = () => {
                     </div>
                   )}
                 </div>
+                <div>
+                  <Label htmlFor="skus">SKUs</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="skus"
+                      placeholder="Enter SKU and press Add"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const value = e.currentTarget.value.trim();
+                          if (value && !newAgent.skus.includes(value)) {
+                            setNewAgent({ ...newAgent, skus: [...newAgent.skus, value] });
+                            e.currentTarget.value = '';
+                          }
+                        }
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={(e) => {
+                        const input = document.getElementById('skus') as HTMLInputElement;
+                        const value = input?.value.trim();
+                        if (value && !newAgent.skus.includes(value)) {
+                          setNewAgent({ ...newAgent, skus: [...newAgent.skus, value] });
+                          input.value = '';
+                        }
+                      }}
+                    >
+                      Add
+                    </Button>
+                  </div>
+                  {newAgent.skus.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {newAgent.skus.map((sku) => (
+                        <Badge 
+                          key={sku} 
+                          variant="secondary"
+                          className="cursor-pointer"
+                          onClick={() => setNewAgent({ 
+                            ...newAgent, 
+                            skus: newAgent.skus.filter(s => s !== sku) 
+                          })}
+                        >
+                          {sku} ×
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>
@@ -469,8 +523,6 @@ const Agents = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="id">ID (Default)</SelectItem>
-                  <SelectItem value="assigned">Assigned (High-Low)</SelectItem>
-                  <SelectItem value="current">Current (High-Low)</SelectItem>
                   <SelectItem value="capacity">Capacity (High-Low)</SelectItem>
                 </SelectContent>
               </Select>
@@ -525,17 +577,16 @@ const Agents = () => {
                 <TableHead>Sheet</TableHead>
                 <TableHead>URL</TableHead>
                 <TableHead>Capacity</TableHead>
-                <TableHead>Current</TableHead>
-                <TableHead>Assigned</TableHead>
                 <TableHead>Rest Day</TableHead>
                 <TableHead>Products</TableHead>
+                <TableHead>SKUs</TableHead>
                 <TableHead className="w-12"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredAndSortedAgents.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center text-muted-foreground">
+                  <TableCell colSpan={10} className="text-center text-muted-foreground">
                     {searchQuery || restDayFilter !== "all" ? "No agents match your filters." : "No agents found. Create one to get started."}
                   </TableCell>
                 </TableRow>
@@ -573,8 +624,6 @@ const Agents = () => {
                       ) : "-"}
                     </TableCell>
                     <TableCell>{agent.capacity || 0}</TableCell>
-                    <TableCell>{agent.current || 0}</TableCell>
-                    <TableCell>{agent.assigned || 0}</TableCell>
                     <TableCell>{agent["rest-day"] || "-"}</TableCell>
                     <TableCell>
                       {agent.products && agent.products.length > 0 ? (
@@ -588,12 +637,23 @@ const Agents = () => {
                       ) : "-"}
                     </TableCell>
                     <TableCell>
+                      {agent.skus && agent.skus.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {agent.skus.map((sku, idx) => (
+                            <Badge key={idx} variant="outline" className="text-xs">
+                              {sku}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : "-"}
+                    </TableCell>
+                    <TableCell>
                       <Button
                         variant="ghost"
                         size="icon"
                         onClick={() => {
                           setEditingAgent(agent);
-                          setEditRestDayDialogOpen(true);
+                          setEditDialogOpen(true);
                         }}
                       >
                         <Edit className="h-4 w-4" />
@@ -654,16 +714,70 @@ const Agents = () => {
           </AlertDialogContent>
         </AlertDialog>
 
-        {/* Edit Rest Day Dialog */}
-        <Dialog open={editRestDayDialogOpen} onOpenChange={setEditRestDayDialogOpen}>
-          <DialogContent>
+        {/* Edit Agent Dialog */}
+        <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Edit Rest Day</DialogTitle>
+              <DialogTitle>Edit Agent</DialogTitle>
               <DialogDescription>
-                Update the rest day for agent: {editingAgent?.agent}
+                Update the details for agent: {editingAgent?.agent}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
+              <div>
+                <Label htmlFor="edit-agent-name">Agent Name</Label>
+                <Input
+                  id="edit-agent-name"
+                  value={editingAgent?.agent || ""}
+                  onChange={(e) => {
+                    if (editingAgent) {
+                      setEditingAgent({ ...editingAgent, agent: e.target.value });
+                    }
+                  }}
+                  placeholder="Enter agent name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-sheet">Sheet</Label>
+                <Input
+                  id="edit-sheet"
+                  value={editingAgent?.sheet || ""}
+                  onChange={(e) => {
+                    if (editingAgent) {
+                      setEditingAgent({ ...editingAgent, sheet: e.target.value });
+                    }
+                  }}
+                  placeholder="Enter sheet name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-url">URL</Label>
+                <Input
+                  id="edit-url"
+                  value={editingAgent?.url || ""}
+                  onChange={(e) => {
+                    if (editingAgent) {
+                      setEditingAgent({ ...editingAgent, url: e.target.value });
+                    }
+                  }}
+                  placeholder="Enter URL"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-capacity">Capacity</Label>
+                <Input
+                  id="edit-capacity"
+                  type="number"
+                  min="0"
+                  value={editingAgent?.capacity || 0}
+                  onChange={(e) => {
+                    if (editingAgent) {
+                      setEditingAgent({ ...editingAgent, capacity: parseInt(e.target.value) || 0 });
+                    }
+                  }}
+                  placeholder="Enter capacity"
+                />
+              </div>
               <div>
                 <Label htmlFor="edit-rest-day">Rest Day</Label>
                 <Select
@@ -689,15 +803,135 @@ const Agents = () => {
                   </SelectContent>
                 </Select>
               </div>
+              <div>
+                <Label htmlFor="edit-products">Products</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="edit-products"
+                    placeholder="Enter product name and press Add"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const value = e.currentTarget.value.trim();
+                        if (value && editingAgent && !editingAgent.products?.includes(value)) {
+                          setEditingAgent({ 
+                            ...editingAgent, 
+                            products: [...(editingAgent.products || []), value] 
+                          });
+                          e.currentTarget.value = '';
+                        }
+                      }
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const input = document.getElementById('edit-products') as HTMLInputElement;
+                      const value = input?.value.trim();
+                      if (value && editingAgent && !editingAgent.products?.includes(value)) {
+                        setEditingAgent({ 
+                          ...editingAgent, 
+                          products: [...(editingAgent.products || []), value] 
+                        });
+                        input.value = '';
+                      }
+                    }}
+                  >
+                    Add
+                  </Button>
+                </div>
+                {editingAgent?.products && editingAgent.products.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {editingAgent.products.map((product) => (
+                      <Badge 
+                        key={product} 
+                        variant="secondary"
+                        className="cursor-pointer"
+                        onClick={() => {
+                          if (editingAgent) {
+                            setEditingAgent({ 
+                              ...editingAgent, 
+                              products: editingAgent.products?.filter(p => p !== product) || []
+                            });
+                          }
+                        }}
+                      >
+                        {product} ×
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="edit-skus">SKUs</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="edit-skus"
+                    placeholder="Enter SKU and press Add"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const value = e.currentTarget.value.trim();
+                        if (value && editingAgent && !editingAgent.skus?.includes(value)) {
+                          setEditingAgent({ 
+                            ...editingAgent, 
+                            skus: [...(editingAgent.skus || []), value] 
+                          });
+                          e.currentTarget.value = '';
+                        }
+                      }
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const input = document.getElementById('edit-skus') as HTMLInputElement;
+                      const value = input?.value.trim();
+                      if (value && editingAgent && !editingAgent.skus?.includes(value)) {
+                        setEditingAgent({ 
+                          ...editingAgent, 
+                          skus: [...(editingAgent.skus || []), value] 
+                        });
+                        input.value = '';
+                      }
+                    }}
+                  >
+                    Add
+                  </Button>
+                </div>
+                {editingAgent?.skus && editingAgent.skus.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {editingAgent.skus.map((sku) => (
+                      <Badge 
+                        key={sku} 
+                        variant="secondary"
+                        className="cursor-pointer"
+                        onClick={() => {
+                          if (editingAgent) {
+                            setEditingAgent({ 
+                              ...editingAgent, 
+                              skus: editingAgent.skus?.filter(s => s !== sku) || []
+                            });
+                          }
+                        }}
+                      >
+                        {sku} ×
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => {
-                setEditRestDayDialogOpen(false);
+                setEditDialogOpen(false);
                 setEditingAgent(null);
               }}>
                 Cancel
               </Button>
-              <Button onClick={handleEditRestDay}>Save</Button>
+              <Button onClick={handleEditAgent}>Save Changes</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
