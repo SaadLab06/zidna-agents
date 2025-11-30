@@ -83,6 +83,7 @@ export type Database = {
       sources_sheets: {
         Row: {
           created_at: string | null
+          sheet_name: string | null
           sheet_url: string | null
           source_id: string
           status: string | null
@@ -90,6 +91,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string | null
+          sheet_name?: string | null
           sheet_url?: string | null
           source_id?: string
           status?: string | null
@@ -97,6 +99,7 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
+          sheet_name?: string | null
           sheet_url?: string | null
           source_id?: string
           status?: string | null
